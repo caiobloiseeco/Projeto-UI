@@ -445,7 +445,6 @@ ggsave("labagg_self_formal.pdf")
 
 ######################## Now, let's do it the analyses by educational share ######################
 
-
 ### Educational Shares
 
 educ_shares = pnadc_q_pd |>
@@ -483,8 +482,6 @@ summarise(share_formal     = weighted.mean(as.integer(state_s == 1), w = weight_
 print(labor_shares_coll)
 
 
-
-
 ############################# Now, we are going to do the analysis about UI #######################
 
 
@@ -508,6 +505,13 @@ ui_unemployment = pnadc_q_pd |>
   filter(ui_main == 1, !is.na(state_s), !is.na(weight_4y), weight_4y > 0) |>
   summarise(share_unemp = weighted.mean(as.integer(state_s == 3),    w = weight_4y),   .groups = "drop")
 print(ui_unemployment)
+gc()
+
+ui_all = pnadc_q_pd |>
+  filter(ui_main == 1, !is.na(state_s), !is.na(weight_4y), weight_4y > 0) |>
+  summarise(share_informal = weighted.mean(as.integer(state_s == 2), w = weight_4y),
+            share_unemp    = weighted.mean(as.integer(state_s == 3), w = weight_4y),  .groups = "drop") 
+print(ui_all)
 gc()
 
 
@@ -570,21 +574,43 @@ ui_informal_educ = tibble(
 print(ui_informal_educ)
 
 
+ui_all_tib = tibble(status = factor(c("Unemployed", "Informal"), levels = c("Unemployed", "Informal")),
+                share = 100*c(ui_all$share_unemp,
+                              ui_all$share_informal))
+print(ui_all_tib)
+
+
 
 ###############################################
 # Bar plot: UI recipients in informal employment
 ###############################################
 
-ggplot(ui_informal_educ,aes(x = education, y = share)) +
+ggplot(ui_all_tib,aes(x = status, y = share)) +
+  geom_col(aes(fill = status),width = 0.65 ) +
+  scale_fill_manual(values = c("Unemployed" = "black","Informal" = "red"),guide = "none") +
+  geom_text(aes(label = sprintf("%.1f%%", share)), vjust = -0.5, size = 4.5) +
+  scale_y_continuous(limits = c(0, 100), breaks = seq(0, 100, 10)) +
+  labs(title = "Share of UI takers in the labor market (%)",
+    subtitle = "All individuals",
+    caption = "Source: PNADC - IBGE",
+    x = NULL,
+    y = "Share of UI takers (%)") +
+  theme_classic(base_size = 20) +
+  theme(axis.text.x = element_text(size = 16),plot.title = element_text(face = "bold"))
+ggsave("labagg_ui_all.pdf",width = 9,height = 6)
+gc()
+
+
+ggplot(ui_informal_educ, aes(x = education, y = share)) +
   geom_col(aes(fill = education),width = 0.65 ) +
   scale_fill_manual(values = c("All" = "black","LHS" = "red","HS" = "red","COLL" = "red"),guide = "none") +
   geom_text(aes(label = sprintf("%.1f%%", share)),vjust = -0.5,size = 4.5) +
   scale_y_continuous(limits = c(0, 100),breaks = seq(0, 100, 10)) +
   labs(title = "Share of UI takers in informality (%)",
-    subtitle = "All individuals and by educational level",
-    caption = "Source: PNADC - IBGE",
-    x = NULL,
-    y = "Share of informal UI takers (%)") +
+       subtitle = "All individuals and by educational level",
+       caption = "Source: PNADC - IBGE",
+       x = NULL,
+       y = "Share of informal UI takers (%)") +
   theme_classic(base_size = 20) +
   theme(axis.text.x = element_text(size = 16),plot.title = element_text(face = "bold"))
 ggsave("labagg_ui_informal_educ.pdf",width = 9,height = 6)
